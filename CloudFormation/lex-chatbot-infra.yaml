@@ -1,0 +1,70 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Infrastructure for Amazon Lex V2 chatbot access from browser
+  using Cognito Identity Pool and IAM Role
+
+Parameters:
+  LexRegion:
+    Type: String
+    Default: us-east-1
+
+Resources:
+
+  LexIdentityPool:
+    Type: AWS::Cognito::IdentityPool
+    Properties:
+      IdentityPoolName: LexChatbotIdentityPool
+      AllowUnauthenticatedIdentities: true
+
+  LexUnauthRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: LexChatbotUnauthRole
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: cognito-identity.amazonaws.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                cognito-identity.amazonaws.com:aud:
+                  Ref: LexIdentityPool
+              ForAnyValue:StringLike:
+                cognito-identity.amazonaws.com:amr: unauthenticated
+
+  LexPolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: LexChatbotPolicy
+      Roles:
+        - Ref: LexUnauthRole
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - lex:RecognizeText
+            Resource: "*"
+
+  IdentityPoolRoleAttachment:
+    Type: AWS::Cognito::IdentityPoolRoleAttachment
+    Properties:
+      IdentityPoolId:
+        Ref: LexIdentityPool
+      Roles:
+        unauthenticated:
+          Fn::GetAtt:
+            - LexUnauthRole
+            - Arn
+
+Outputs:
+  IdentityPoolId:
+    Description: Cognito Identity Pool ID
+    Value:
+      Ref: LexIdentityPool
+
+  Region:
+    Value:
+      Ref: LexRegion

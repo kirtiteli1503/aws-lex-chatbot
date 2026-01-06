@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AWS Lex Chatbot</title>
+
+  <!-- AWS SDK v2 -->
+  <script src="https://sdk.amazonaws.com/js/aws-sdk-2.1360.0.min.js"></script>
+
+  <style>
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .chatbox {
+      width: 420px;
+      background: white;
+      border-radius: 12px;
+      padding: 15px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+      display: flex;
+      flex-direction: column;
+    }
+
+    h3 {
+      text-align: center;
+      margin-bottom: 10px;
+      color: #333;
+    }
+
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      border-radius: 8px;
+      padding: 10px;
+      background: #f9f9f9;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .user {
+      background: #4f46e5;
+      color: white;
+      padding: 8px 12px;
+      border-radius: 15px;
+      margin: 6px 0;
+      max-width: 75%;
+      align-self: flex-end;
+    }
+
+    .bot {
+      background: #e5e7eb;
+      color: #111827;
+      padding: 8px 12px;
+      border-radius: 15px;
+      margin: 6px 0;
+      max-width: 75%;
+      align-self: flex-start;
+    }
+
+    .input-area {
+      display: flex;
+      gap: 8px;
+    }
+
+    input {
+      flex: 1;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      outline: none;
+    }
+
+    button {
+      padding: 10px 15px;
+      border-radius: 8px;
+      border: none;
+      background: #4f46e5;
+      color: white;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #4338ca;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="chatbox">
+    <h3>AWS Lex Chatbot</h3>
+
+    <div id="messages"></div>
+
+    <div class="input-area">
+      <input
+        id="input"
+        type="text"
+        placeholder="Type a message..."
+        onkeydown="if(event.key === 'Enter') sendMessage()"
+      />
+      <button onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+
+<script>
+  // ================= CONFIG =================
+  const REGION = "us-east-1";
+
+  const IDENTITY_POOL_ID = "us-east-1:675d22b8-51df-47aa-9c6b-ab37175087d4";
+  const BOT_ID = "MSHV0NDFDX";
+  const BOT_ALIAS_ID = "PRFVPH5NI1";
+  const LOCALE_ID = "en_US";
+  // ==========================================
+
+  AWS.config.region = REGION;
+  AWS.config.credentials = new AWS.CognitoIdentityCredentials({
+    IdentityPoolId: IDENTITY_POOL_ID
+  });
+
+  AWS.config.credentials.get(function (err) {
+    if (err) {
+      console.error("Credential error:", err);
+    } else {
+      console.log("AWS credentials loaded");
+    }
+  });
+
+  const lex = new AWS.LexRuntimeV2();
+
+  function addMessage(sender, text) {
+    const div = document.createElement("div");
+    div.className = sender;
+    div.innerText = text;
+
+    const messages = document.getElementById("messages");
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function sendMessage() {
+    const input = document.getElementById("input");
+    const text = input.value.trim();
+    if (!text) return;
+
+    addMessage("user", text);
+    input.value = "";
+
+    const params = {
+      botId: BOT_ID,
+      botAliasId: BOT_ALIAS_ID,
+      localeId: LOCALE_ID,
+      sessionId: Date.now().toString(),
+      text: text
+    };
+
+    lex.recognizeText(params, function (err, data) {
+      if (err) {
+        console.error("Lex error:", err);
+        addMessage("bot", "❌ Error contacting Lex");
+      } else {
+        const reply =
+          data.messages && data.messages.length > 0
+            ? data.messages[0].content
+            : "🤖 I didn't understand that.";
+
+        addMessage("bot", reply);
+      }
+    });
+  }
+
+  window.onload = function () {
+    addMessage("bot", "Hi 👋 I’m your AWS Lex Cloud Assistant. How can I help you?");
+  };
+</script>
+
+</body>
+</html>

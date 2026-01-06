@@ -35,5 +35,10 @@ aws-lex-chatbot/
 ## 🔹 Output
 A fully functional chatbot responding in real-time from the browser.
 
+## 🔹 Project Demo
+[aws-lex-chatbotv1.webm](https://github.com/user-attachments/assets/2440eeab-08a7-4f67-a3ca-ce684920b54b)
+
+
+
 ## 🔹 Author
 Kirti
